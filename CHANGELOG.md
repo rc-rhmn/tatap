@@ -13,6 +13,16 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - **MINOR (x.Y.0):** Penambahan fitur atau kapabilitas baru yang tetap kompatibel ke belakang (*backward-compatible new features*). Digit PATCH direset ke 0.
 - **PATCH (x.y.Z):** Perbaikan bug, peningkatan stabilitas, atau perbaikan internal tanpa penambahan fitur baru (*backward-compatible bug fixes*).
 
+## [2.12.13] - 2026-12-04
+
+### Justifikasi SemVer 2.0.0 (PATCH: 2.12.12 -> 2.12.13)
+Sync murni commit upstream yang masuk ke rilis v2.12.8 (tag di-recut upstream 1 Des 2026). Tidak ada perubahan kontrak API atau skema database dari sisi fork; fitur personal (Range 206, Origin exact-match, netguard, appId/label) tetap utuh — cukup PATCH.
+
+### Changed (dari upstream v2.12.8 final)
+1. **Pipeline AI Translate 2-Tahap (`backend/api/translate.py`, `backend/main.py`, `frontend/js/app.js`, `PlayerActivity.java`):** draf instan dari GTX+ langsung tampil, lalu AI TLC menyempurnakan baris yang perlu saja (output diferensial, hemat token 60–75%). Progressive 2-fase di web, template prompt `Smart Scene`, rotasi model saat 5xx/timeout, fallback ke draf GTX+ bila AI gagal, dan `mode=gtx+` sebagai immediate fallback di Android.
+2. **Redesign Mobile (`activity_main.xml`, `MainActivity.java`, `activity_detail.xml`, `activity_player.xml`, drawables):** search bar pindah ke header atas berdampingan dengan judul TATAP, bottom dock digabung satu baris (Prev / Status Backend + Menu / Next) tanpa indikator halaman, tombol squircle 10dp dengan ripple cyan, ikon chevron kiri/kanan baru, dan tombol back yang diseragamkan.
+3. **Rig personal diverifikasi tetap:** appId `id.tatap.personal` (+ `.tv`), nama **Tatapan** / **Tatapan TV**, update checker `rc-rhmn/tatap` (0 URL asfaraguest), tuning `gradle.properties` low-RAM, plus fix fork-only v2.12.10–v2.12.12.
+
 ## [2.12.12] - 2026-11-14
 
 ### Justifikasi SemVer 2.0.0 (PATCH: 2.12.11 -> 2.12.12)
@@ -76,7 +86,11 @@ Sync murni upstream v2.12.8 ke fork personal Tatapan. Tidak ada perubahan kontra
 Kenaikan digit PATCH diterapkan sesuai kaidah Semantic Versioning 2.0.0 dan Direktif #3 [`AGENTS.md`](AGENTS.md) untuk penyegaran visual antarmuka pengguna (*UI/UX Refresh*) dan harmonisasi design tokens palet tema gelap Apple / Material Design 3 pada platform Android (Mobile & TV), modernisasi card grid & poster scrim, elevasi hero detail screen, serta pemolesan kontrol player & OSD HUD tanpa perombakan skema database maupun modifikasi kontrak eksternal yang tidak kompatibel.
 
 ### Added & Changed
-1. **Harmonisasi Design Tokens & Tema Gelap (`android/app/src/main/res/values/colors.xml`, `themes.xml`):**
+1. **Optimasi Pipeline AI Translate 2-Tahap (`GTX+ Instant Draft -> AI TLC Refiner`) (`backend/api/translate.py`, `backend/main.py`, `frontend/js/app.js`, `PlayerActivity.java`):**
+   - **Tahap 1 Instan (GTX+):** Subtitle sumber bahasa Inggris kini dilewatkan terlebih dahulu ke mesin **GTX+** (atau memanfaatkan cache `sub2|gtx+|...` yang sudah ada dalam 0 detik) sehingga penonton langsung memperoleh terjemahan bahasa Indonesia yang layak baca tanpa menunggu jeda `[Menerjemahkan...]`.
+   - **Tahap 2 Koreksi TLC oleh AI:** Hasil GTX+ dan teks sumber Inggris dikirim berpasangan (`N|EN || GTX+`) menggunakan *system prompt* TLC (`_tlc_refine_system_prompt`) yang ringkas dan **output diferensial selektif** (AI hanya mengeluarkan baris yang perlu diperbaiki atau `0|OK` bila sudah alami, memangkas token output ~60–75%). Cue non-alfabet dilewati otomatis, `HTTP 500/502/503/504` dan timeout memicu rotasi model instan ke cadangan (`gemini-3.5-flash`, dll.), *thinking* dimatikan (`reasoning_effort: "none"`) pada Gemini non-reasoning, fallback kegagalan AI langsung memakai draf GTX+ tanpa panggilan ulang, dan output akhir melalui `sanitize_cues_with_context(..., mode="fansub")`.
+   - **Progressive 2-Fase di Web, Template Prompt TLC (`Smart Scene`) & Immediate Fallback Android:** Web player menampilkan toast saat AI mulai menyempurnakan kalimat di latar belakang dan saat seluruh episode selesai disempurnakan, serta mengelompokkan hingga 3 chunk GTX+ (75 baris) per panggilan AI dengan 2 worker paralel untuk mempercepat penyempurnaan; template cepat (`🎭 Smart Scene`, Santai, Baku, Jurus), label, dan placeholder Custom Prompt pada Web & Android diselaraskan dengan peran AI sebagai editor TLC draf GTX+; Android `PlayerActivity` memuat `mode=gtx+` sebagai *immediate fallback* saat mode `ai` dipilih (belum dibuild sesuai direktif Zero-Build).
+2. **Harmonisasi Design Tokens & Tema Gelap (`android/app/src/main/res/values/colors.xml`, `themes.xml`):**
    - Menyelaraskan status bar, navigation bar, dan background window root ke token semantik resmi `@color/bg_root` (`#161618`) dan aksen `@color/accent_cyan` (`#0A84FF`), mengeliminasi nilai hex hardcoded yang tidak konsisten.
    - Menambahkan token translucent frosted glass: `@color/bg_glass_card`, `@color/bg_glass_capsule`, `@color/badge_glass_scrim`, dan `@color/tab_pill_active`.
 2. **Modernisasi Badge Kartu & Scrim (`android/app/src/main/res/drawable/`, `item_anime_card.xml`):**
@@ -96,6 +110,10 @@ Kenaikan digit PATCH diterapkan sesuai kaidah Semantic Versioning 2.0.0 dan Dire
    - **Palet Warna Flat Anime Kuro & Cyber Neon (`colors.xml`):** Mengadopsi base background kuro `#0A0C14` dengan flat surface `#121520` / `#181C2B`, border geometris `#22273D`, aksen Electric Cyan `#00F0FF`, Sakura Neon `#FF2A85`, dan Sunburst Gold `#FFB800`.
    - **Maskot Anime Chibi & Vektor Ilustrasi (`ic_anime_mascot_empty.xml`, `ic_anime_crest_loading.xml`, `activity_main.xml`):** Menyisipkan ilustrasi vektor maskot anime chibi nekomimi pada tampilan Empty State dengan pesan interaktif ramah penonton, serta indikator loading anime crest dengan teks status *『 データを読み込み中... / Memuat Dunia Anime 』*.
    - **Stempel Manga/Anime Jepang (Inkan Style):** Mengubah badge status menjadi stempel merah inkan manga `[ 完結 · TAMAT ]` (`bg_badge_tamat.xml`), badge siaran `[ 放送中 · ON AIR ]` (`bg_detail_status_ongoing.xml`), dan badge format episode `第 01 話` (`bg_badge_sub.xml`, `AnimeAdapter.java`).
+8. **Redesign Tatap Mobile: Top Search, Merged Bottom Dock & Modernized Buttons (`activity_main.xml`, `MainActivity.java`, `activity_detail.xml`, `activity_player.xml`, drawables):**
+   - **Top Header Bar dengan Search:** Memindahkan kolom pencarian (`layout_search_box`) ke baris atas berdampingan langsung dengan judul aplikasi **TATAP**, serta menghapus teks subtitle `『 公式配信 / OFFICIAL 』` agar lebih minimalis dan lega.
+   - **Merged Bottom Dock (1 Baris):** Menggabungkan pagination dan aksi bawah menjadi satu baris rata (`Prev` di kiri, `Status Backend` + `Menu` di tengah, `Next` di kanan) tanpa indikator nomor halaman (`tv_page_indicator`), dengan perlindungan `setPaginationBarVisible` di `MainActivity.java` agar kontrol tengah tetap simetris di seluruh tab.
+   - **Modernisasi Aset Tombol & Back Button:** Menyeragamkan radius tombol ke `10dp` *squircle* dengan *cyan ripple* (`bg_header_button.xml`, `bg_floating_page_button.xml`, `bg_menu_toggle.xml`, `bg_page_button.xml`, `bg_status_pill.xml`, `bg_search_box.xml`), menambahkan ikon vektor `ic_chevron_left.xml` & `ic_chevron_right.xml`, serta memodernisasi tombol kembali (`btn_back`, `btn_player_back`, `btn_portrait_back`) dengan aset `bg_btn_back.xml` dan vektor `ic_arrow_back.xml` baru.
    - **Emblem Header Anime & Layout Flat Manga-Box:** Menambahkan emblem stempel `TATAP [ アニメ ]` pada header bar, tab navigasi flat segmented dengan sudut flat 4dp (`bg_tab_active.xml`), poster manga-box flat (`dimens.xml` `tv_card_corner_radius="4dp"`), dan kotak episode flat (`item_episode.xml`).
    - **Layar Detail Manga Hero & Player Tech-Anime HUD:** Header sinopsis bertema `『 SINOPSIS / あらすじ 』`, tombol putar arcade `Putar · 第 1 話` (`DetailActivity.java`), OSD speed hold `⚡ 2.0x 加速中 >>`, dan tombol lewati opening `Lewati OP / スキップ` (`activity_player.xml`).
 8. **Reorganisasi Layout Top Tabs & Docked Bottom Menu serta Zero Button Mentah (`activity_main.xml`, drawables, dialogs):**
